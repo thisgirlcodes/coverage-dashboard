@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Core Coverage Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .view-toggle {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .view-toggle button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.3);
+            color: white;
+        }
+
+        .view-toggle button.active {
+            background: white;
+            color: #667eea;
+            transform: scale(1.05);
+        }
+
+        .view-toggle button:hover {
+            transform: scale(1.05);
+        }
+
+        .dashboard {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        /* Schedule View */
+        .schedule-view {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: center;
+            border: 2px solid #e0e0e0;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .department-header {
+            background: #f5f5f5;
+            font-weight: 700;
+            color: #333;
+            width: 120px;
+            max-width: 120px;
+        }
+
+        .exec-name {
+            font-weight: 600;
+            cursor: pointer;
+            color: #667eea;
+            transition: all 0.2s ease;
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 8px;
+        }
+
+        .exec-name:hover {
+            background: #667eea;
+            color: white;
+            transform: translateX(5px);
+        }
+
+        .abp-coverage {
+            background: #f4e4c1;
+        }
+
+        .standard-coverage {
+            background: white;
+        }
+
+        .no-coverage {
+            color: #999;
+            font-style: italic;
+        }
+
+        /* People View */
+        .people-view {
+            display: none;
+        }
+
+        .people-view.active {
+            display: block;
+            margin-top: 20px;
+        }
+
+        .department-group {
+            margin-bottom: 40px;
+        }
+
+        .department-group h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .people-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .person-card {
+            border-radius: 15px;
+            padding: 20px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .person-card.eng {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .person-card.product {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .person-card.design {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .person-card.other {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+
+        .person-card.badass-women {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+
+        .person-card.additional-badass-women {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+
+        .person-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .person-card h3 {
+            font-size: 1.5em;
+            margin-bottom: 10px;
+        }
+
+        .person-card .department {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 15px;
+        }
+
+        .person-card .info-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            font-size: 0.95em;
+        }
+
+        .person-card .info-row::before {
+            content: '→';
+            font-weight: bold;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            font-size: 30px;
+            cursor: pointer;
+            color: #999;
+            transition: color 0.2s;
+        }
+
+        .close-btn:hover {
+            color: #333;
+        }
+
+        .modal-header {
+            margin-bottom: 30px;
+        }
+
+        .modal-header h2 {
+            color: #667eea;
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .modal-header .department {
+            color: #999;
+            font-size: 1.1em;
+        }
+
+        .modal-section {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 10px;
+        }
+
+        .modal-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal-section h3::before {
+            content: '📍';
+            font-size: 1.2em;
+        }
+
+        .modal-section.admin h3::before {
+            content: '👤';
+        }
+
+        .modal-section.schedule h3::before {
+            content: '📅';
+        }
+
+        .modal-section p {
+            color: #666;
+            line-height: 1.8;
+            font-size: 1.05em;
+        }
+
+        .week-schedule {
+            display: grid;
+            gap: 10px;
+        }
+
+        .week-item {
+            padding: 12px;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .week-item.abp {
+            border-left-color: #f4b942;
+            background: #fffbf0;
+        }
+
+        .week-item strong {
+            color: #667eea;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .legend {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 20px;
+            border-radius: 5px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .legend-color.abp {
+            background: #f4e4c1;
+        }
+
+        .legend-color.standard {
+            background: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 Core Coverage Dashboard</h1>
+
+        <div class="view-toggle">
+            <button class="active" onclick="switchView('schedule')">📅 Schedule View</button>
+            <button onclick="switchView('people')">👥 People View</button>
+        </div>
+
+        <div class="dashboard">
+            <!-- Schedule View -->
+            <div class="schedule-view active" id="scheduleView">
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color abp"></div>
+                        <span>ABP Coverage</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color standard"></div>
+                        <span>Standard Coverage</span>
+                    </div>
+                </div>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Department</th>
+                            <th>Exec</th>
+                            <th>Week of 4/13</th>
+                            <th>Week of 4/20</th>
+                            <th>Week of 4/27</th>
+                            <th>Week of 5/4</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scheduleTable"></tbody>
+                </table>
+            </div>
+
+            <!-- People View -->
+            <div class="people-view" id="peopleView"></div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal" id="modal" onclick="closeModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <button class="close-btn" onclick="closeModal()">&times;</button>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        const coverageData = {
+            Eng: [
+                {
+                    name: 'Jeff',
+                    admin: 'Sarah Chen',
+                    office: null,
+                    schedule: [
+                        { week: '4/13', coverage: 'Janine (no coverage / no change)', isABP: false },
+                        { week: '4/20', coverage: 'Janine (no coverage / no change)', isABP: false },
+                        { week: '4/27', coverage: 'Janine (no coverage / no change)', isABP: false },
+                        { week: '5/4', coverage: 'Janine (no coverage / no change)', isABP: false }
+                    ]
+                },
+                {
+                    name: 'Rajat',
+                    admin: 'Janine',
+                    office: null,
+                    schedule: [
+                        { week: '4/13', coverage: 'Janine', isABP: true },
+                        { week: '4/20', coverage: 'Janine', isABP: true },
+                        { week: '4/27', coverage: 'Janine', isABP: true },
+                        { week: '5/4', coverage: 'Janine', isABP: true }
+                    ]
+                },
+                {
+                    name: 'Kurchi',
+                    admin: 'Sarah Chen',
+                    office: null,
+                    schedule: [
+                        { week: '4/13', coverage: 'Thao', isABP: true },
+                        { week: '4/20', coverage: 'Brittany', isABP: true },
+                        { week: '4/27', coverage: 'Brittany', isABP: true },
+                        { week: '5/4', coverage: 'Thao', isABP: true }
+                    ]
+                },
+                {
+                    name: 'Shipeng',
+                    admin: 'Sarah Chen',
+                    office: null,
+                    schedule: [
+                        { week: '4/13', coverage: 'Thao', isABP: false },
+                        { week: '4/20', coverage: 'Summer', isABP: true },
+                        { week: '4/27', coverage: 'Summer', isABP: true },
+                        { week: '5/4', coverage: 'Thao', isABP: false }
+                    ]
+                },
+                {
+                    name: 'Manu',
+                    admin: 'Sarah Chen',
+                    office: null,
+                    schedule: [
+                        { week: '4/13', coverage: 'Summer (no coverage / no change)', isABP: false },
+                        { week: '4/20', coverage: 'Summer (no coverage / no change)', isABP: false },
+                        { week: '4/27', coverage: 'Summer (no coverage / no change)', isABP: false },
+                        { week: '5/4', coverage: 'Summer (no coverage / no change)', isABP: false }
+                    ]
+                },
+                {
+                    name: 'Faisal',
+                    admin: 'Sarah Chen',
+                    office: null,
+                    schedule: [
+                        { week: '4/13', coverage: 'Summer (no coverage / no change)', isABP: false },
+                        { week: '4/20', coverage: 'Summer (no coverage / no change)', isABP: false },
+                        { week: '4/27', coverage: 'Summer (no coverage / no change)', isABP: false },
+                        { week: '5/4', coverage: 'Summer (no coverage / no change)', isABP: false }
+                    ]
+                },
+                {
+                    name: 'Bo',
+                    admin: 'Sarah Chen',
+                    office: null,
+                    schedule: [
+                        { week: '4/13', coverage: 'Jasmin (no coverage / no change)', isABP: false },
+                        { week: '4/20', coverage: 'Jasmin (no coverage / no change)', isABP: false },
+                        { week: '4/27', coverage: 'Jasmin (no coverage / no change)', isABP: false },
+                        { week: '5/4', coverage: 'Jasmin (no coverage / no change)', isABP: false }
+                    ]
+                }
+            ],
+            Product: [
+                {
+                    name: 'Vicky',
+                    admin: 'Michael Torres',
+                    office: null,
+                    schedule: [
+                        { week: '4/13', coverage: 'Andrea (no coverage / no change)', isABP: false },
+                        { week: '4/20', coverage: 'Andrea (no coverage / no change)', isABP: false },
+                        { week: '4/27', coverage: 'Andrea (no coverage / no change)', isABP: false },
+                        { week: '5/4', coverage: 'Andrea (no coverage / no change)', isABP: false }
+                    ]
+                },
+                {
+                    name: 'Tom',
+                    admin: 'Michael Torres',
+                    office: null,
+                    schedule: [
+                        { week: '4/13', coverage: 'Thao', isABP: false },
+                        { week: '4/20', coverage: 'Andrea', isABP: true },
+                        { week: '4/27', coverage: 'Andrea', isABP: true },
+                        { week: '5/4', coverage: 'Thao', isABP: false }
+                    ]
+                },
+                {
+                    name: 'Andrew',
+                    admin: 'Michael Torres',
+                    office: null,
+                    schedule: [
+                        { week: '4/13', coverage: 'Andrea', isABP: true },
+                        { week: '4/20', coverage: 'Andrea', isABP: true },
+                        { week: '4/27', coverage: 'Andrea', isABP: true },
+                        { week: '5/4', coverage: 'Andrea', isABP: true }
+                    ]
+                },
+                {
+                    name: 'Ryan',
+                    admin: 'Michael Torres',
+                    office: null,
+                    schedule: [
+                        { week: '4/13', coverage: 'Andrea', isABP: true },
+                        { week: '4/20', coverage: 'Andrea', isABP: true },
+                        { week: '4/27', coverage: 'Andrea', isABP: true },
+                        { week: '5/4', coverage: 'Andrea', isABP: true }
+                    ]
+                },
+                {
+                    name: 'Anoop',
+                    admin: 'Michael Torres',
+                    office: null,
+                    schedule: [
+                        { week: '4/13', coverage: 'Jasmin (no coverage / no change)', isABP: false },
+                        { week: '4/20', coverage: 'Jasmin (no coverage / no change)', isABP: false },
+                        { week: '4/27', coverage: 'Jasmin (no coverage / no change)', isABP: false },
+                        { week: '5/4', coverage: 'Jasmin (no coverage / no change)', isABP: false }
+                    ]
+                }
+            ],
+            Design: [
+                {
+                    name: 'Dana',
+                    admin: 'Lisa Park',
+                    office: null,
+                    schedule: [
+                        { week: '4/13', coverage: 'Jennifer (no coverage / no change)', isABP: false },
+                        { week: '4/20', coverage: 'Jennifer (no coverage / no change)', isABP: false },
+                        { week: '4/27', coverage: 'Jennifer (no coverage / no change)', isABP: false },
+                        { week: '5/4', coverage: 'Jennifer (no coverage / no change)', isABP: false }
+                    ]
+                },
+                {
+                    name: 'Bridget',
+                    admin: 'Lisa Park',
+                    office: null,
+                    schedule: [
+                        { week: '4/13', coverage: 'Joyce-Lynn (no coverage / no change)', isABP: false },
+                        { week: '4/20', coverage: 'Joyce-Lynn (no coverage / no change)', isABP: false },
+                        { week: '4/27', coverage: 'Joyce-Lynn (no coverage / no change)', isABP: false },
+                        { week: '5/4', coverage: 'Joyce-Lynn (no coverage / no change)', isABP: false }
+                    ]
+                },
+                {
+                    name: 'Larkin',
+                    admin: 'Lisa Park',
+                    office: null,
+                    schedule: [
+                        { week: '4/13', coverage: 'Joyce-Lynn (no coverage / no change)', isABP: false },
+                        { week: '4/20', coverage: 'Joyce-Lynn (no coverage / no change)', isABP: false },
+                        { week: '4/27', coverage: 'Joyce-Lynn (no coverage / no change)', isABP: false },
+                        { week: '5/4', coverage: 'Joyce-Lynn (no coverage / no change)', isABP: false }
+                    ]
+                },
+                {
+                    name: 'Mira',
+                    admin: 'Lisa Park',
+                    office: null,
+                    schedule: [
+                        { week: '4/13', coverage: 'Joyce-Lynn (no coverage / no change)', isABP: false },
+                        { week: '4/20', coverage: 'Joyce-Lynn (no coverage / no change)', isABP: false },
+                        { week: '4/27', coverage: 'Joyce-Lynn (no coverage / no change)', isABP: false },
+                        { week: '5/4', coverage: 'Joyce-Lynn (no coverage / no change)', isABP: false }
+                    ]
+                },
+                {
+                    name: 'Felice',
+                    admin: 'Lisa Park',
+                    office: null,
+                    schedule: [
+                        { week: '4/13', coverage: 'Jennifer (no coverage / no change)', isABP: false },
+                        { week: '4/20', coverage: 'Jennifer (no coverage / no change)', isABP: false },
+                        { week: '4/27', coverage: 'Jennifer (no coverage / no change)', isABP: false },
+                        { week: '5/4', coverage: 'Jennifer (no coverage / no change)', isABP: false }
+                    ]
+                }
+            ],
+            'Additional Badass Women': [
+                {
+                    name: 'Brittan',
+                    admin: 'Lisa Park',
+                    office: null,
+                    schedule: [
+                        { week: '4/13', coverage: 'Janine', isABP: true },
+                        { week: '4/20', coverage: 'Jasmin (new partnership)', isABP: false },
+                        { week: '4/27', coverage: 'Jasmin (new partnership)', isABP: false },
+                        { week: '5/4', coverage: 'Jasmin (new partnership)', isABP: false }
+                    ]
+                },
+                {
+                    name: 'Andrena',
+                    admin: 'Lisa Park',
+                    office: null,
+                    schedule: [
+                        { week: '4/13', coverage: 'Janine', isABP: true },
+                        { week: '4/20', coverage: 'Janine', isABP: true },
+                        { week: '4/27', coverage: 'Janine', isABP: true },
+                        { week: '5/4', coverage: 'Thao (new partnership)', isABP: false }
+                    ]
+                }
+            ]
+        };
+
+        function renderScheduleTable() {
+            const tbody = document.getElementById('scheduleTable');
+            tbody.innerHTML = '';
+
+            Object.keys(coverageData).forEach(dept => {
+                coverageData[dept].forEach((person, idx) => {
+                    const row = document.createElement('tr');
+
+                    if (idx === 0) {
+                        const deptCell = document.createElement('td');
+                        deptCell.rowSpan = coverageData[dept].length;
+                        deptCell.className = 'department-header';
+
+                        // Format "Additional Badass Women" on two lines
+                        if (dept === 'Additional Badass Women') {
+                            deptCell.innerHTML = 'Additional<br>Badass Women';
+                        } else {
+                            deptCell.textContent = dept;
+                        }
+
+                        row.appendChild(deptCell);
+                    }
+
+                    const nameCell = document.createElement('td');
+                    const nameSpan = document.createElement('span');
+                    nameSpan.className = 'exec-name';
+                    nameSpan.textContent = person.name;
+                    nameSpan.onclick = () => showPersonModal(dept, person);
+                    nameCell.appendChild(nameSpan);
+                    row.appendChild(nameCell);
+
+                    // Merge consecutive cells with same coverage
+                    let skipNext = 0;
+                    person.schedule.forEach((week, weekIdx) => {
+                        if (skipNext > 0) {
+                            skipNext--;
+                            return;
+                        }
+
+                        // Count how many consecutive weeks have the same coverage
+                        let colspan = 1;
+                        for (let i = weekIdx + 1; i < person.schedule.length; i++) {
+                            const nextWeek = person.schedule[i];
+                            if (nextWeek.coverage === week.coverage && nextWeek.isABP === week.isABP) {
+                                colspan++;
+                            } else {
+                                break;
+                            }
+                        }
+                        skipNext = colspan - 1;
+
+                        const cell = document.createElement('td');
+                        cell.className = week.isABP ? 'abp-coverage' : 'standard-coverage';
+                        if (colspan > 1) {
+                            cell.colSpan = colspan;
+                        }
+
+                        if (week.coverage) {
+                            cell.textContent = week.coverage;
+                        } else {
+                            cell.className += ' no-coverage';
+                            cell.textContent = '—';
+                        }
+
+                        row.appendChild(cell);
+                    });
+
+                    tbody.appendChild(row);
+                });
+            });
+        }
+
+        function getCurrentWeekCoverage(person) {
+            const today = new Date();
+            const weekStarts = [
+                { date: new Date('2026-04-13'), index: 0 },
+                { date: new Date('2026-04-20'), index: 1 },
+                { date: new Date('2026-04-27'), index: 2 },
+                { date: new Date('2026-05-04'), index: 3 }
+            ];
+
+            let currentWeekIndex = 0;
+            for (let i = 0; i < weekStarts.length; i++) {
+                if (today >= weekStarts[i].date) {
+                    currentWeekIndex = i;
+                }
+            }
+
+            return person.schedule[currentWeekIndex];
+        }
+
+        function getDepartmentClass(dept) {
+            return dept.toLowerCase().replace(/\s+/g, '-');
+        }
+
+        function formatCoverage(coverageText) {
+            // Split coverage like "Summer (no coverage / no change)" into two lines
+            const match = coverageText.match(/^(.+?)\s*(\(.*\))$/);
+            if (match) {
+                return {
+                    name: match[1].trim(),
+                    note: match[2].trim()
+                };
+            }
+            return {
+                name: coverageText,
+                note: null
+            };
+        }
+
+        function renderPeopleView() {
+            const peopleView = document.getElementById('peopleView');
+            peopleView.innerHTML = '';
+
+            Object.keys(coverageData).forEach(dept => {
+                const deptGroup = document.createElement('div');
+                deptGroup.className = 'department-group';
+
+                const deptTitle = document.createElement('h2');
+                deptTitle.textContent = dept;
+                deptGroup.appendChild(deptTitle);
+
+                const peopleGrid = document.createElement('div');
+                peopleGrid.className = 'people-grid';
+
+                coverageData[dept].forEach(person => {
+                    const currentCoverage = getCurrentWeekCoverage(person);
+                    const currentAdmin = currentCoverage.coverage || person.admin;
+                    const formatted = formatCoverage(currentAdmin);
+
+                    const card = document.createElement('div');
+                    card.className = `person-card ${getDepartmentClass(dept)}`;
+                    card.onclick = () => showPersonModal(dept, person);
+
+                    let officeHTML = '';
+                    if (person.office) {
+                        officeHTML = `<div class="info-row">Office: ${person.office}</div>`;
+                    }
+
+                    let coverageHTML = `<div class="info-row">Current Coverage: ${formatted.name}</div>`;
+                    if (formatted.note) {
+                        coverageHTML += `<div class="info-row" style="margin-top: -5px;">${formatted.note}</div>`;
+                    }
+
+                    card.innerHTML = `
+                        <h3>${person.name}</h3>
+                        ${coverageHTML}
+                        ${officeHTML}
+                    `;
+
+                    peopleGrid.appendChild(card);
+                });
+
+                deptGroup.appendChild(peopleGrid);
+                peopleView.appendChild(deptGroup);
+            });
+        }
+
+        function showPersonModal(dept, person) {
+            const modal = document.getElementById('modal');
+            const modalBody = document.getElementById('modalBody');
+
+            const currentCoverage = getCurrentWeekCoverage(person);
+            const currentAdmin = currentCoverage.coverage || person.admin;
+
+            const scheduleHTML = person.schedule.map(week => `
+                <div class="week-item ${week.isABP ? 'abp' : ''}">
+                    <strong>Week of ${week.week}</strong>
+                    ${week.coverage || 'No coverage needed'}
+                </div>
+            `).join('');
+
+            let officeHTML = '';
+            if (person.office) {
+                officeHTML = `
+                    <div class="modal-section">
+                        <h3>Office Location</h3>
+                        <p>${person.office}</p>
+                    </div>
+                `;
+            }
+
+            modalBody.innerHTML = `
+                <div class="modal-header">
+                    <h2>${person.name}</h2>
+                    <div class="department">${dept}</div>
+                </div>
+                ${officeHTML}
+                <div class="modal-section admin">
+                    <h3>Admin</h3>
+                    <p>${currentAdmin}</p>
+                </div>
+                <div class="modal-section schedule">
+                    <h3>Coverage Schedule</h3>
+                    <div class="week-schedule">
+                        ${scheduleHTML}
+                    </div>
+                </div>
+            `;
+
+            modal.classList.add('active');
+        }
+
+        function closeModal(event) {
+            if (!event || event.target.id === 'modal') {
+                document.getElementById('modal').classList.remove('active');
+            }
+        }
+
+        function switchView(view) {
+            const scheduleView = document.getElementById('scheduleView');
+            const peopleView = document.getElementById('peopleView');
+            const buttons = document.querySelectorAll('.view-toggle button');
+
+            if (view === 'schedule') {
+                scheduleView.style.display = 'block';
+                peopleView.classList.remove('active');
+                buttons[0].classList.add('active');
+                buttons[1].classList.remove('active');
+            } else {
+                scheduleView.style.display = 'none';
+                peopleView.classList.add('active');
+                buttons[0].classList.remove('active');
+                buttons[1].classList.add('active');
+            }
+        }
+
+        // Initialize
+        renderScheduleTable();
+        renderPeopleView();
+    </script>
+</body>
+</html>
